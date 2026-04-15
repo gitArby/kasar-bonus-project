@@ -79,7 +79,7 @@ Plovoucí chatovací okénko s vestavěným NLP enginem. Podporuje přirozený j
 
 ## 🚀 Live Demo
 
-👉 **[kasař.app – spustit online](https://gitArby.github.io/kasar)**
+👉 **[kasař.app – spustit online]([https://gitArby.github.io/kasar](https://gitarby.github.io/kasar-bonus-project/))**
 
 ---
 
