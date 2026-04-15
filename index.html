@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasař — Tvoje finance</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- ===== AUTH PAGE ===== -->
+<div id="authPage" class="auth-page">
+    <div class="auth-bg-glow"></div>
+    <div class="auth-container">
+        <div class="auth-logo">
+            <span class="auth-logo-text">Kasař</span>
+            <span class="auth-logo-dot">.</span>
+        </div>
+        <p class="auth-tagline" data-i18n="appTagline"></p>
+
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="switchAuthTab('login', event)" data-i18n="login"></button>
+            <button class="auth-tab" onclick="switchAuthTab('register', event)" data-i18n="register"></button>
+        </div>
+
+        <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label data-i18n="username"></label>
+                <input type="text" id="loginUsername" data-i18n-ph="usernamePh" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="password"></label>
+                <input type="password" id="loginPassword" data-i18n-ph="passwordPh" autocomplete="current-password" required>
+            </div>
+            <div id="loginError" class="error-msg"></div>
+            <button type="submit" class="btn btn-accent full-width">
+                <i class="fas fa-arrow-right-to-bracket"></i>
+                <span data-i18n="loginBtn"></span>
+            </button>
+            <p class="auth-hint" data-i18n="demoHint"></p>
+        </form>
+
+        <form id="registerForm" class="auth-form hidden" onsubmit="handleRegister(event)">
+            <div class="form-group">
+                <label data-i18n="fullName"></label>
+                <input type="text" id="regName" data-i18n-ph="fullNamePh" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="username"></label>
+                <input type="text" id="regUsername" data-i18n-ph="usernamePh" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="password"></label>
+                <input type="password" id="regPassword" data-i18n-ph="passwordPh" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="confirmPassword"></label>
+                <input type="password" id="regConfirm" data-i18n-ph="confirmPasswordPh" required>
+            </div>
+            <div id="registerError" class="error-msg"></div>
+            <button type="submit" class="btn btn-accent full-width">
+                <i class="fas fa-user-plus"></i>
+                <span data-i18n="registerBtn"></span>
+            </button>
+        </form>
+    </div>
+</div>
+
+    <!-- ===== PIN PAGE ===== -->
+    <div id="pinPage" class="auth-page hidden" style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <div class="auth-bg-glow"></div>
+        <div class="pin-container" style="text-align:center; z-index:1; position:relative;">
+            <div class="auth-logo"><i class="fas fa-lock auth-logo-dot" style="font-size:38px"></i></div>
+            <h2 style="margin-bottom:24px; font-weight:800; font-size:22px" id="pinPrompt" data-i18n="enterPin">Zadej PIN kód</h2>
+            <div id="pinDots" class="pin-dots" style="display:flex; gap:16px; justify-content:center; margin-bottom:36px;">
+                <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+            </div>
+            <div class="pin-pad" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:18px;">
+                <button class="pin-btn" onclick="addPinNum(1)">1</button>
+                <button class="pin-btn" onclick="addPinNum(2)">2</button>
+                <button class="pin-btn" onclick="addPinNum(3)">3</button>
+                <button class="pin-btn" onclick="addPinNum(4)">4</button>
+                <button class="pin-btn" onclick="addPinNum(5)">5</button>
+                <button class="pin-btn" onclick="addPinNum(6)">6</button>
+                <button class="pin-btn" onclick="addPinNum(7)">7</button>
+                <button class="pin-btn" onclick="addPinNum(8)">8</button>
+                <button class="pin-btn" onclick="addPinNum(9)">9</button>
+                <button class="pin-btn pin-cmd" onclick="logout()" style="color:var(--danger)" title="Změnit uživatele"><i class="fas fa-sign-out-alt"></i></button>
+                <button class="pin-btn" onclick="addPinNum(0)">0</button>
+                <button class="pin-btn pin-cmd" onclick="delPinNum()"><i class="fas fa-backspace"></i></button>
+            </div>
+            <button class="btn btn-ghost btn-sm hidden" id="cancelPinBtn" style="margin-top:20px" onclick="cancelPinSetup()">Zrušit</button>
+        </div>
+    </div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="mainApp" class="app hidden">
+
+    <!-- Fixed top bar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <span class="app-logo">Kasař<span class="logo-dot">.</span></span>
+            <span class="topbar-date" id="currentDate"></span>
+        </div>
+        <div class="topbar-right">
+            <div class="lang-switcher">
+                <button class="lang-btn" id="langCsBtn" onclick="setLang('cs')" title="Čeština">🇨🇿</button>
+                <button class="lang-btn" id="langEnBtn" onclick="setLang('en')" title="English">🇬🇧</button>
+            </div>
+            <button class="icon-btn" onclick="toggleTheme()" title="Přepnout téma">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </button>
+            <div class="user-avatar" id="userAvatar">K</div>
+            <button class="icon-btn danger" onclick="logout()" title="Odhlásit se">
+                <i class="fas fa-right-from-bracket"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Scrollable content -->
+    <main class="main-content">
+
+        <!-- ===== DASHBOARD ===== -->
+        <div id="dashboardPage" class="page active">
+
+            <p class="greeting" id="greetingMsg"></p>
+
+            <!-- Hero balance card -->
+            <div class="hero-card">
+                <div class="hero-glow"></div>
+                <div class="hero-top">
+                    <span class="hero-label" data-i18n="balanceLabel"></span>
+                    <div class="hero-badge" id="personalityBadge"></div>
+                </div>
+                <div class="hero-balance" id="heroBalance">0</div>
+                <div class="hero-trend" id="heroTrend" style="display:none"></div>
+                <div class="hero-split">
+                    <div class="hero-split-item income-item">
+                        <i class="fas fa-arrow-up"></i>
+                        <span data-i18n="incomeLbl"></span>
+                        <strong id="heroIncome">0</strong>
+                    </div>
+                    <div class="hero-divider"></div>
+                    <div class="hero-split-item expense-item">
+                        <i class="fas fa-arrow-down"></i>
+                        <span data-i18n="expenseLbl"></span>
+                        <strong id="heroExpenses">0</strong>
+                    </div>
+                </div>
+                <!-- Financial score -->
+                <div class="score-widget">
+                    <div class="score-left">
+                        <div class="score-label" data-i18n="finScore"></div>
+                        <div class="score-value" id="scoreValue">--</div>
+                        <div class="score-desc" id="scoreDesc"></div>
+                    </div>
+                    <div class="score-bar-wrap">
+                        <div class="score-bar">
+                            <div class="score-fill" id="scoreFill" style="width:0%"></div>
+                        </div>
+                        <div class="score-emoji" id="scoreEmoji">🤔</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Smart insights -->
+            <div id="insightCards" class="insight-section"></div>
+
+            <!-- Chart row -->
+            <div class="chart-row">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3 data-i18n="incomeVsExpenses"></h3>
+                        <select id="chartPeriod" onchange="updateDashboardChart()">
+                            <option value="6" data-i18n="last6months"></option>
+                            <option value="3" data-i18n="last3months"></option>
+                            <option value="12" data-i18n="last12months"></option>
+                        </select>
+                    </div>
+                    <canvas id="barChart" height="220"></canvas>
+                </div>
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3 data-i18n="spendingByCategory"></h3>
+                    </div>
+                    <canvas id="pieChart" width="240" height="240"></canvas>
+                    <div id="pieLegend" class="pie-legend"></div>
+                </div>
+            </div>
+
+            <!-- Recent transactions -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 data-i18n="recentTransactions"></h3>
+                    <button class="btn-link" onclick="showPage('transactions')" data-i18n="viewAll"></button>
+                </div>
+                <div id="recentTransactions" class="transaction-list"></div>
+            </div>
+        </div>
+
+        <!-- ===== TRANSACTIONS ===== -->
+        <div id="transactionsPage" class="page hidden">
+            <div class="page-header">
+                <div>
+                    <h2 data-i18n="navTransactions"></h2>
+                    <p class="page-subtitle" data-i18n="transactionsSubtitle"></p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="filter-bar">
+                    <select id="filterType" onchange="filterTransactions()">
+                        <option value="all" data-i18n="allTypes"></option>
+                        <option value="income" data-i18n="incomeOnly"></option>
+                        <option value="expense" data-i18n="expensesOnly"></option>
+                    </select>
+                    <select id="filterCategory" onchange="filterTransactions()">
+                        <option value="all" data-i18n="allCategories"></option>
+                    </select>
+                    <select id="filterMonth" onchange="filterTransactions()">
+                        <option value="all" data-i18n="allMonths"></option>
+                    </select>
+                    <select id="sortTransactions" onchange="filterTransactions()">
+                        <option value="date-desc" data-i18n="sortDateDesc"></option>
+                        <option value="date-asc"  data-i18n="sortDateAsc"></option>
+                        <option value="amount-desc" data-i18n="sortAmountDesc"></option>
+                        <option value="amount-asc"  data-i18n="sortAmountAsc"></option>
+                    </select>
+                    <input type="text" id="searchInput" data-i18n-ph="searchPlaceholder" oninput="filterTransactions()">
+                    <button class="btn btn-outline" onclick="exportCSV()">
+                        <i class="fas fa-download"></i>
+                        <span data-i18n="exportCsv"></span>
+                    </button>
+                </div>
+                <div id="transactionsList" class="transaction-list"></div>
+                <div id="transactionsSummary" class="transactions-summary"></div>
+            </div>
+        </div>
+
+        <!-- ===== GOALS / CÍLE ===== -->
+        <div id="goalsPage" class="page hidden">
+            <div class="page-header">
+                <div>
+                    <h2 data-i18n="navGoals"></h2>
+                    <p class="page-subtitle" data-i18n="goalsSubtitle"></p>
+                </div>
+                <button class="btn btn-accent" onclick="openGoalModal()">
+                    <i class="fas fa-plus"></i>
+                    <span data-i18n="addGoal"></span>
+                </button>
+            </div>
+            <div id="goalsList" class="goals-grid"></div>
+        </div>
+
+        <!-- ===== BUDGETS ===== -->
+        <div id="budgetPage" class="page hidden">
+            <div class="page-header">
+                <div>
+                    <h2 data-i18n="navBudgets"></h2>
+                    <p class="page-subtitle" data-i18n="budgetsSubtitle"></p>
+                </div>
+                <button class="btn btn-accent" onclick="openBudgetModal()">
+                    <i class="fas fa-plus"></i>
+                    <span data-i18n="addBudget"></span>
+                </button>
+            </div>
+            <div id="budgetList" class="budget-grid"></div>
+        </div>
+
+        <!-- ===== SUBSCRIPTIONS ===== -->
+        <div id="subscriptionsPage" class="page hidden">
+            <div class="page-header">
+                <div>
+                    <h2 data-i18n="navSubscriptions">Předplatná</h2>
+                    <p class="page-subtitle" data-i18n="subscriptionsSubtitle">Automatické výdaje a služby</p>
+                </div>
+                <button class="btn btn-accent" onclick="openSubModal()">
+                    <i class="fas fa-plus"></i> <span data-i18n="add">Přidat</span>
+                </button>
+            </div>
+            <div class="insight-card reveal" style="margin-bottom: 20px;">
+                <h3 style="font-size:13px; color:var(--text-muted); margin-bottom:8px" data-i18n="monthlySubs">Zatížení měsíce (celkem)</h3>
+                <div id="subsTotalAmount" style="font-size:32px; font-weight:800; color:var(--danger)">0 Kč</div>
+            </div>
+            <div id="subscriptionsList" class="subscriptions-list"></div>
+        </div>
+
+        <!-- ===== SETTINGS ===== -->
+        <div id="settingsPage" class="page hidden">
+            <div class="page-header">
+                <div>
+                    <h2 data-i18n="navSettings"></h2>
+                    <p class="page-subtitle" data-i18n="settingsSubtitle"></p>
+                </div>
+            </div>
+            <div class="settings-grid">
+                <!-- WRAPPED KARTA -->
+                <div class="card" style="background: linear-gradient(135deg, var(--accent), var(--accent-glow)); color: white; grid-column: 1 / -1; margin-bottom: 12px; border:none">
+                    <h3 style="color:white; border-bottom:1px solid rgba(255,255,255,0.2);"><i class="fas fa-gift"></i> Moje zhodnocení</h3>
+                    <p style="font-size:13px; margin:14px 0; opacity:0.9">Kouzlo dat. Prohlédni si naprosto jedinečnou vizuální rekapitulaci z tvých transakcí ve stylu stories.</p>
+                    <button class="btn btn-outline" style="border-color:white; color:white; width: auto; padding: 0 24px;" onclick="playWrapped()">
+                        Spustit Kasař Wrapped ✨
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h3 data-i18n="profile"></h3>
+                    <div class="form-group" style="margin-top:18px">
+                        <label data-i18n="displayName"></label>
+                        <input type="text" id="settingsName" data-i18n-ph="displayNamePh">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="currency"></label>
+                        <select id="settingsCurrency">
+                            <option value="Kč">Kč – Česká koruna</option>
+                            <option value="€">€ – Euro</option>
+                            <option value="$">$ – Dolar</option>
+                            <option value="£">£ – Libra</option>
+                            <option value="Fr">Fr – Frank</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-accent" onclick="saveSettings()">
+                        <i class="fas fa-save"></i>
+                        <span data-i18n="saveSettings"></span>
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h3 data-i18n="categoriesTitle"></h3>
+                    <div id="categoriesList" class="categories-list" style="margin-top:14px"></div>
+                    <div class="add-category" style="margin-top:12px">
+                        <input type="text" id="newCategoryName" data-i18n-ph="categoryNamePh">
+                        <select id="newCategoryIcon" title="Ikona">
+                            <option value="fas fa-tag">🏷️</option>
+                            <option value="fas fa-star">⭐</option>
+                            <option value="fas fa-heart">❤️</option>
+                            <option value="fas fa-car">🚗</option>
+                            <option value="fas fa-home">🏠</option>
+                            <option value="fas fa-utensils">🍔</option>
+                            <option value="fas fa-gamepad">🎮</option>
+                            <option value="fas fa-gift">🎁</option>
+                            <option value="fas fa-plane">✈️</option>
+                        </select>
+                        <select id="newCategoryType">
+                            <option value="expense" data-i18n="expenseType"></option>
+                            <option value="income"  data-i18n="incomeType"></option>
+                        </select>
+                        <input type="color" id="newCategoryColor" value="#f59e0b" title="Barva">
+                        <button class="btn btn-accent btn-sm" onclick="addCategory()" data-i18n="add"></button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 data-i18n="securityLbl">Zabezpečení</h3>
+                    <div class="form-group" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+                        <label style="margin:0" data-i18n="pinLock">Zámek PIN kódem</label>
+                        <button class="btn btn-outline btn-sm" id="setupPinBtn" onclick="togglePinSetup()">Aktivovat</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 data-i18n="dataManagement"></h3>
+                    <p style="color:var(--text-muted); font-size:13px; margin:14px 0" data-i18n="dataManagementDesc"></p>
+                    <div class="data-actions">
+                        <button class="btn btn-outline" onclick="exportData()">
+                            <i class="fas fa-download"></i>
+                            <span data-i18n="exportBackup">Záloha do JSON</span>
+                        </button>
+                        <button class="btn btn-outline" onclick="window.print()" style="grid-column: span 2;">
+                            <i class="fas fa-file-pdf"></i>
+                            <span data-i18n="exportPdf">Tiskový výkaz (PDF)</span>
+                        </button>
+                        <button class="btn btn-danger" onclick="clearAllData()" style="grid-column: span 2;">
+                            <i class="fas fa-trash-alt"></i>
+                            <span data-i18n="clearAllData"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom floating nav dock -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
+            <i class="fas fa-house"></i>
+            <span data-i18n="navDashboard"></span>
+        </button>
+        <button class="nav-item" onclick="showPage('transactions')" data-page="transactions">
+            <i class="fas fa-list-ul"></i>
+            <span data-i18n="navTransactions"></span>
+        </button>
+        <button class="nav-item" onclick="showPage('goals')" data-page="goals">
+            <i class="fas fa-bullseye"></i>
+            <span data-i18n="navGoals"></span>
+        </button>
+        <button class="nav-item" onclick="showPage('budget')" data-page="budget">
+            <i class="fas fa-chart-pie"></i>
+            <span data-i18n="navBudgets"></span>
+        </button>
+        <button class="nav-item" onclick="showPage('subscriptions')" data-page="subscriptions">
+            <i class="fas fa-sync-alt"></i>
+            <span data-i18n="navSubscriptions">Platby</span>
+        </button>
+        <button class="nav-item" onclick="showPage('settings')" data-page="settings">
+            <i class="fas fa-sliders"></i>
+            <span data-i18n="navSettings"></span>
+        </button>
+    </nav>
+
+    <!-- Floating action button -->
+    <button class="fab" onclick="openTransactionModal()" id="fab" title="Přidat transakci (N)">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- AI Bot Widget -->
+    <button class="bot-fab" onclick="toggleBotWindow()" title="Kasař AI Asistent">
+        <i class="fas fa-robot"></i>
+    </button>
+
+    <div id="botWindow" class="bot-window hidden">
+        <div class="bot-header">
+            <h4><i class="fas fa-robot"></i> Kasař Bot</h4>
+            <button onclick="toggleBotWindow()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="bot-messages" id="botMessages">
+            <div class="bot-message bot">Ahoj! Já jsem Kasař Bot 🤖. Zeptej se mě třeba "Jaký mám zůstatek?", "Kde jsem nejvíce utrácel?" nebo "Kolik jsem utratil?".</div>
+        </div>
+        <form class="bot-input-area" onsubmit="handleBotSubmit(event)">
+            <input type="text" id="botInput" placeholder="Napiš zprávu..." autocomplete="off">
+            <button type="submit"><i class="fas fa-paper-plane"></i></button>
+        </form>
+    </div>
+</div>
+
+<!-- ===== TRANSACTION MODAL ===== -->
+<div id="transactionModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeModal('transactionModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="transactionModalTitle"></h3>
+            <button onclick="closeModal('transactionModal')" class="modal-close">&times;</button>
+        </div>
+        <form id="transactionForm" onsubmit="saveTransaction(event)">
+            <div class="form-group">
+                <label data-i18n="typeLbl"></label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="transType" value="expense" checked onchange="updateCategoryOptions()">
+                        <span class="radio-custom expense-radio" data-i18n="expenseLbl"></span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="transType" value="income" onchange="updateCategoryOptions()">
+                        <span class="radio-custom income-radio" data-i18n="incomeLbl"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label data-i18n="descriptionLbl"></label>
+                <input type="text" id="transDesc" data-i18n-ph="descriptionPh" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-i18n="amountLbl"></label>
+                    <input type="number" id="transAmount" placeholder="0.00" step="0.01" min="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="dateLbl"></label>
+                    <input type="date" id="transDate" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label data-i18n="categoryLbl"></label>
+                <select id="transCategory" required></select>
+            </div>
+            <div class="form-group">
+                <label>
+                    <span data-i18n="noteLbl"></span>
+                    <span class="label-hint" data-i18n="noteOptional"></span>
+                </label>
+                <textarea id="transNote" data-i18n-ph="notePh"></textarea>
+            </div>
+            <input type="hidden" id="editTransactionId">
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('transactionModal')" class="btn btn-ghost" data-i18n="cancel"></button>
+                <button type="submit" class="btn btn-accent">
+                    <i class="fas fa-save"></i>
+                    <span data-i18n="saveTransaction"></span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== GOAL MODAL ===== -->
+<div id="goalModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeModal('goalModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="goalModalTitle"></h3>
+            <button onclick="closeModal('goalModal')" class="modal-close">&times;</button>
+        </div>
+        <form id="goalForm" onsubmit="saveGoal(event)">
+            <div class="form-group">
+                <label data-i18n="goalNameLbl"></label>
+                <input type="text" id="goalName" data-i18n-ph="goalNamePh" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-i18n="goalEmojiLbl"></label>
+                    <input type="text" id="goalEmoji" placeholder="🎯" maxlength="2" style="font-size:22px; text-align:center;">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="goalColorLbl"></label>
+                    <input type="color" id="goalColor" value="#f59e0b" style="height:44px; width:100%; border-radius:9px; cursor:pointer; border:1.5px solid var(--border); background:var(--card);">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-i18n="goalTargetLbl"></label>
+                    <input type="number" id="goalTarget" placeholder="10 000" min="1" step="1" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="goalCurrentLbl"></label>
+                    <input type="number" id="goalCurrent" placeholder="0" min="0" step="1">
+                </div>
+            </div>
+            <input type="hidden" id="editGoalId">
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('goalModal')" class="btn btn-ghost" data-i18n="cancel"></button>
+                <button type="submit" class="btn btn-accent">
+                    <i class="fas fa-save"></i>
+                    <span data-i18n="saveGoal"></span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== ADD TO GOAL MODAL ===== -->
+<div id="addToGoalModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeModal('addToGoalModal')"></div>
+    <div class="modal-content small">
+        <div class="modal-header">
+            <h3 id="addToGoalTitle"></h3>
+            <button onclick="closeModal('addToGoalModal')" class="modal-close">&times;</button>
+        </div>
+        <div class="form-group">
+            <label data-i18n="addMoneyLbl"></label>
+            <input type="number" id="addToGoalAmount" placeholder="500" min="1" step="1">
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeModal('addToGoalModal')" class="btn btn-ghost" data-i18n="cancel"></button>
+            <button onclick="confirmAddToGoal()" class="btn btn-accent" data-i18n="addMoney"></button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== BUDGET MODAL ===== -->
+<div id="budgetModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeModal('budgetModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="budgetModalTitle"></h3>
+            <button onclick="closeModal('budgetModal')" class="modal-close">&times;</button>
+        </div>
+        <form id="budgetForm" onsubmit="saveBudget(event)">
+            <div class="form-group">
+                <label data-i18n="categoryLbl"></label>
+                <select id="budgetCategory" required></select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-i18n="monthlyLimit"></label>
+                    <input type="number" id="budgetAmount" placeholder="0" step="0.01" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="monthLbl"></label>
+                    <input type="month" id="budgetMonth" required>
+                </div>
+            </div>
+            <input type="hidden" id="editBudgetId">
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('budgetModal')" class="btn btn-ghost" data-i18n="cancel"></button>
+                <button type="submit" class="btn btn-accent">
+                    <i class="fas fa-save"></i>
+                    <span data-i18n="saveBudget"></span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== SUB MODAL ===== -->
+<div id="subModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeModal('subModal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="subModalTitle" data-i18n="addSubscription">Nové předplatné</h3>
+            <button onclick="closeModal('subModal')" class="modal-close">&times;</button>
+        </div>
+        <form id="subForm" onsubmit="saveSubscription(event)">
+            <input type="hidden" id="editSubId">
+            <div class="form-group">
+                <label data-i18n="nameLbl">Služba (Netflix, Nájem...)</label>
+                <input type="text" id="subName" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-i18n="amountLbl">Částka</label>
+                    <input type="number" id="subAmount" step="1" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="categoryLbl">Kategorie</label>
+                    <select id="subCategory" required></select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label data-i18n="frequencyLbl">Frekvence</label>
+                    <select id="subFrequency">
+                        <option value="monthly">Měsíčně</option>
+                        <option value="yearly">Ročně</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="nextDateLbl">Další platba</label>
+                    <input type="date" id="subDate" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('subModal')" class="btn btn-ghost" data-i18n="cancel"></button>
+                <button type="submit" class="btn btn-accent"><i class="fas fa-save"></i> <span data-i18n="saveBudget">Uložit</span></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== CONFIRM MODAL ===== -->
+<div id="confirmModal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content small">
+        <div class="modal-header">
+            <h3 data-i18n="areYouSure"></h3>
+        </div>
+        <p id="confirmMessage" style="color:var(--text-muted); font-size:14px; margin-bottom:8px; line-height:1.5"></p>
+        <div class="modal-footer">
+            <button onclick="closeModal('confirmModal')" class="btn btn-ghost" data-i18n="cancel"></button>
+            <button id="confirmBtn" class="btn btn-danger" data-i18n="yesDelete"></button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== WRAPPED OVERLAY ===== -->
+<div id="wrappedOverlay" class="wrapped-overlay hidden">
+    <div class="wrapped-progress-container" id="wrappedProgress"></div>
+    <button class="wrapped-close" onclick="closeWrapped()"><i class="fas fa-times"></i></button>
+    <div class="wrapped-nav-left" onclick="prevWrappedSlide()"></div>
+    <div class="wrapped-nav-right" onclick="nextWrappedSlide()"></div>
+    <div id="wrappedContent" class="wrapped-content"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<!-- ===== CHART TOOLTIP ===== -->
+<div id="chartTooltip" class="chart-tooltip hidden" style="position:absolute; pointer-events:none; z-index:1000; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:12px; box-shadow:var(--shadow); transition:opacity 0.15s ease;"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
